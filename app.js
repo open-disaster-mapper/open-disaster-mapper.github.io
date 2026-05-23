@@ -63,7 +63,7 @@ L.control.scale({
   metric: true
 }).addTo(map);
 
-// Define available base layers (street and satellite).
+// Define available base layers (map and satellite).
 const streetLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
   subdomains: "abcd",
@@ -75,8 +75,8 @@ const satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/
   maxZoom: 19
 });
 
-// Start the app with satellite imagery turned on.
-satelliteLayer.addTo(map);
+// Start the app with the map basemap turned on.
+streetLayer.addTo(map);
 
 // Layers for user-selected area, all footprints, and highlighted footprint.
 const aoiLayer = L.featureGroup().addTo(map);
