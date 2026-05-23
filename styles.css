@@ -141,6 +141,22 @@ select {
   line-height: 1.4;
 }
 
+.context-panel {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.context-panel p {
+  max-width: 1280px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .split-workspace {
   min-height: 860px;
   display: grid;
@@ -176,9 +192,36 @@ select {
   font-size: 12px;
 }
 
+.event-panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-subtle);
+}
+
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.event-select-field {
+  width: 100%;
+}
+
+.event-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .control-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -505,6 +548,43 @@ select {
   background: var(--accent);
 }
 
+.timeline-dot.included {
+  background: var(--accent);
+}
+
+.timeline-dot.excluded-cloud {
+  background: var(--danger);
+  opacity: 0.7;
+}
+
+.timeline-dot.excluded-filter {
+  background: #8a6f22;
+  opacity: 0.72;
+}
+
+.timeline-dot.event-marker {
+  top: 0;
+  width: 3px;
+  height: 100%;
+  margin-left: -1px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--instruction-red);
+  cursor: default;
+}
+
+.timeline-dot.event-marker::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--instruction-red);
+}
+
 .timeline-dot.active::before {
   content: attr(data-label);
   position: absolute;
@@ -819,6 +899,14 @@ select {
   .frames-view {
     min-height: 520px;
   }
+
+  .event-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .event-grid .button {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 760px) {
@@ -834,6 +922,7 @@ select {
   }
 
   .control-grid,
+  .event-grid,
   .coordinate-grid,
   .stats-grid,
   .analytics-grid {
@@ -858,6 +947,7 @@ select {
 
 @media (max-width: 520px) {
   .control-grid,
+  .event-grid,
   .coordinate-grid,
   .stats-grid,
   .analytics-grid,

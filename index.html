@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Satellite Timelapse</title>
+  <title>GDACS Disaster Satellite Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,20 +27,77 @@
       </nav>
     </header>
     <div class="instruction-bar">
-      <p id="statusText">Satelliteview is an open-source satellite imagery finder with images from Sentinel-II (ESA) and LANDSAT (NASA). It is inteded for sciences, evidence-based journalism and education.</p>
+      <p id="statusText">Select a GDACS disaster event, then load before and after Sentinel-2 or Landsat imagery for its location and date.</p>
     </div>
+
+    <section class="context-panel" aria-label="Scientific context">
+      <p>
+        This dashboard links GDACS disaster alerts to public Sentinel-2 and Landsat optical satellite imagery.
+        GDACS provides near-real-time global disaster event metadata; Sentinel-2 and Landsat provide multispectral
+        Earth observation scenes with repeat overpasses rather than continuous monitoring. The workflow has been
+        tested to work especially well for wildfires and volcanoes, but useful before/after pairs depend on overpass
+        timing, cloud cover, smoke or haze, illumination, scene geometry, and catalog availability.
+      </p>
+    </section>
 
     <section class="split-workspace">
       <section class="pane map-pane" aria-label="Map selection">
         <div class="pane-bar">
           <div>
-            <h2>Map selection</h2>
+            <h2>Disaster event</h2>
             <p id="bboxOutput">No area selected yet.</p>
           </div>
           <div class="map-toolbar" role="group" aria-label="Map style">
             <button id="streetsLayerButton" type="button" class="map-toggle active">Map</button>
             <button id="satelliteLayerButton" type="button" class="map-toggle">Satellite</button>
           </div>
+        </div>
+
+        <div class="event-panel">
+          <div class="event-grid">
+            <label class="field">
+              <span>Event type</span>
+              <select id="eventCategorySelect">
+                <option value="" selected>All disasters</option>
+                <option value="EQ">Earthquakes</option>
+                <option value="TC">Tropical cyclones</option>
+                <option value="FL">Floods</option>
+                <option value="VO">Volcanoes</option>
+                <option value="DR">Droughts</option>
+                <option value="WF">Wildfires</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Alert level</span>
+              <select id="eventStatusSelect">
+                <option value="all" selected>All</option>
+                <option value="green">Green</option>
+                <option value="orange">Orange</option>
+                <option value="red">Red</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Event start</span>
+              <input id="eventStartDateInput" type="date">
+            </label>
+            <label class="field">
+              <span>Event end</span>
+              <input id="eventEndDateInput" type="date">
+            </label>
+            <label class="field">
+              <span>Event limit</span>
+              <input id="eventLimitInput" type="number" min="5" max="200" value="50">
+            </label>
+            <button id="loadEventsButton" type="button" class="button button-primary">Load events</button>
+          </div>
+
+          <label class="field event-select-field">
+            <span>GDACS event</span>
+            <select id="eventSelect">
+              <option value="">Load events to choose a disaster</option>
+            </select>
+          </label>
+          <p id="eventMetaText" class="event-meta">No GDACS event loaded.</p>
         </div>
 
         <div class="control-grid">
@@ -76,6 +133,10 @@
               <option value="dense">Dense</option>
             </select>
           </label>
+          <label class="field">
+            <span>Each side</span>
+            <input id="surroundingImagesInput" type="number" min="1" max="20" value="5" title="Maximum images before and after the event">
+          </label>
         </div>
 
         <details class="coordinate-panel">
@@ -104,8 +165,8 @@
         <div class="action-row">
           <button id="drawAreaButton" type="button" class="button button-primary">Draw area</button>
           <button id="clearAreaButton" type="button" class="button">Clear</button>
-          <button id="searchButton" type="button" class="button button-strong">Search</button>
-          <span class="search-instruction">Click on the map to select area, then click Search.</span>
+          <button id="searchButton" type="button" class="button button-strong">Find before/after</button>
+          <span class="search-instruction">Choose an event to set location and dates automatically, or draw a custom area.</span>
         </div>
 
         <div id="map" class="map-frame" aria-label="Satellite search map"></div>
@@ -114,7 +175,7 @@
       <section class="pane output-pane" aria-label="Animation and frames">
         <div class="pane-bar">
           <div>
-            <h2>Preview</h2>
+            <h2>Before / after preview</h2>
             <p><span id="resultCountText">0 images loaded</span></p>
           </div>
           <div class="view-toggle" role="group" aria-label="Preview mode">
@@ -136,7 +197,7 @@
           <div class="player-stage">
             <img id="playerImage" alt="Selected satellite frame preview">
             <div id="playerPlaceholder" class="player-placeholder">
-              &lt;- Draw area to search for satellite images
+              &lt;- Select a GDACS event or draw an area to search for satellite images
             </div>
             <div id="imageLoadingStatus" class="image-loading-status" hidden>Images loading...</div>
           </div>
@@ -203,7 +264,7 @@
   <script src="./app.js"></script>
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <p>Developped and Maintained by Y.Loo, S. Grieder,  H.Spelt, M. Embsen (ETHZ)</p>
+      <p>Developed and maintained by Y.Loo (ETHZ)</p>
       <div class="site-footer-links">
         <a href="./learn-more.html">Guide</a>
         <a href="./disclaimer.html">Disclaimer</a>

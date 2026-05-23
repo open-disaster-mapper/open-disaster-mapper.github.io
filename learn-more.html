@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Guide | Satellite Timelapse</title>
+  <title>Guide | GDACS Disaster Satellite Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,10 +23,10 @@
 
     <section class="page-intro">
       <p class="eyebrow">Guide</p>
-      <h1>How to use satelliteview.</h1>
+      <h1>How to use the GDACS satellite dashboard.</h1>
       <p>
-        Search public Sentinel-2 and Landsat imagery for a selected area, inspect the matching overpasses,
-        and export the loaded sequence as a WebM timelapse or ZIP of frame images.
+        Select a GDACS disaster event, derive its location and date, then search public Sentinel-2 and Landsat
+        optical satellite archives for candidate before and after observations.
       </p>
       <a class="button button-primary" href="./index.html">Back to tool</a>
     </section>
@@ -35,25 +35,25 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">1</p>
-          <h2>Select an area</h2>
+          <h2>Select an event</h2>
         </div>
-        <p class="panel-copy">Every search needs a bounding box before the STAC query can run.</p>
+        <p class="panel-copy">GDACS event metadata supplies the initial location, date, event type, and alert level.</p>
       </div>
       <div class="analytics-grid learn-more-grid">
         <article class="stat-card">
-          <span class="status-label">Draw area</span>
-          <strong>Two map clicks</strong>
-          <p>Click Draw area, choose one corner on the map, then click the opposite corner.</p>
+          <span class="status-label">GDACS</span>
+          <strong>Event metadata</strong>
+          <p>GDACS provides global disaster alerts with event type, alert level, date, country, and coordinates.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Coordinates</span>
-          <strong>Manual bbox</strong>
-          <p>Open Exact coordinates and enter top-left and bottom-right latitude/longitude values.</p>
+          <span class="status-label">Date filters</span>
+          <strong>Event start / end</strong>
+          <p>Use the event date range and alert level to retrieve a relevant list of candidate disasters.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Map view</span>
-          <strong>Streets / Satellite</strong>
-          <p>Switch basemaps to help locate the area; the basemap does not change the search results.</p>
+          <span class="status-label">Manual AOI</span>
+          <strong>Optional override</strong>
+          <p>Draw an area or enter coordinates when the event centroid is too coarse for the intended analysis.</p>
         </article>
       </div>
     </section>
@@ -62,9 +62,9 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">2</p>
-          <h2>Configure the search</h2>
+          <h2>Configure imagery retrieval</h2>
         </div>
-        <p class="panel-copy">The app queries public STAC APIs, filters candidates, then loads the requested frames.</p>
+        <p class="panel-copy">The app queries public STAC APIs, filters optical scenes, then loads the selected frames.</p>
       </div>
       <div class="stats-grid learn-more-stats">
         <article class="stat-card">
@@ -75,17 +75,17 @@
         <article class="stat-card">
           <span class="status-label">Date range</span>
           <strong>Start to end</strong>
-          <p>The default range is the past year. Searches are sorted chronologically.</p>
+          <p>After selecting an event, the search window is centered around the event date and can be adjusted manually.</p>
         </article>
         <article class="stat-card">
           <span class="status-label">Cloud %</span>
           <strong>Maximum cloud cover</strong>
-          <p>Lower values favor cleaner imagery but can remove many otherwise usable overpasses.</p>
+          <p>Lower thresholds improve visual clarity but may remove all observations near the event date.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Limit</span>
-          <strong>Loaded frames</strong>
-          <p>The app can query up to 500 candidates per collection, then loads the first filtered results up to this limit.</p>
+          <span class="status-label">Each side</span>
+          <strong>Before / after count</strong>
+          <p>A value of 5 requests up to five scenes before and up to five scenes after the event.</p>
         </article>
       </div>
     </section>
@@ -94,25 +94,25 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">3</p>
-          <h2>Choose sequence behavior</h2>
+          <h2>Account for orbital sampling</h2>
         </div>
-        <p class="panel-copy">Sequence mode controls spatial consistency and duplicate handling after the search.</p>
+        <p class="panel-copy">A good before-after pair is constrained by satellite overpasses, scene quality, and event timing.</p>
       </div>
       <div class="analytics-grid learn-more-grid">
         <article class="stat-card">
-          <span class="status-label">Balanced</span>
-          <strong>Default</strong>
-          <p>Keeps mostly well-covered scenes and removes daily duplicates.</p>
+          <span class="status-label">Overpass timing</span>
+          <strong>Discrete observations</strong>
+          <p>Sentinel-2 and Landsat revisit locations periodically; the next usable acquisition may occur days later.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Strict</span>
-          <strong>Most consistent</strong>
-          <p>Prefers full AOI coverage and, when possible, a dominant Sentinel tile.</p>
+          <span class="status-label">Cloud and aerosols</span>
+          <strong>Scene quality</strong>
+          <p>Cloud, haze, smoke, ash, snow, and shadows can obscure the surface even when an overpass exists.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Dense</span>
-          <strong>Most frames</strong>
-          <p>Keeps all intersecting renderable scenes instead of deduplicating by day.</p>
+          <span class="status-label">Not real time</span>
+          <strong>Archive retrieval</strong>
+          <p>The dashboard searches available catalog scenes; it does not provide continuous or real-time monitoring.</p>
         </article>
       </div>
     </section>
@@ -121,20 +121,20 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">4</p>
-          <h2>Inspect results</h2>
+          <h2>Inspect before and after scenes</h2>
         </div>
-        <p class="panel-copy">Search results update the map overlays, timeline, preview, image browser, and summary cards.</p>
+        <p class="panel-copy">Results should be interpreted as visual evidence candidates, not as calibrated change measurements.</p>
       </div>
       <div class="stats-grid learn-more-stats">
         <article class="stat-card">
           <span class="status-label">Animation</span>
           <strong>Timelapse player</strong>
-          <p>Play or scrub through loaded frames. The speed control sets playback and export frame rate.</p>
+          <p>Play or scrub through loaded frames. The event marker indicates where the disaster date falls in the sequence.</p>
         </article>
         <article class="stat-card">
           <span class="status-label">Images</span>
           <strong>Frame browser</strong>
-          <p>Review individual cards with scene id, acquisition time, cloud cover, and AOI coverage.</p>
+          <p>Review scene id, acquisition time, cloud cover, AOI coverage, and whether each image is before or after.</p>
         </article>
         <article class="stat-card">
           <span class="status-label">Focus scene</span>
@@ -144,7 +144,7 @@
         <article class="stat-card">
           <span class="status-label">Stats</span>
           <strong>Range and cadence</strong>
-          <p>Summary cards show scene count, date span, average revisit, and average cloud cover.</p>
+          <p>Summary cards report the loaded subset; they do not describe all possible observations in the archive.</p>
         </article>
       </div>
     </section>
@@ -175,11 +175,38 @@
         </article>
       </div>
     </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">6</p>
+          <h2>Recommended use cases</h2>
+        </div>
+        <p class="panel-copy">The workflow is most reliable when the hazard creates a visible surface or plume signal.</p>
+      </div>
+      <div class="analytics-grid learn-more-grid">
+        <article class="stat-card">
+          <span class="status-label">Wildfires</span>
+          <strong>Often suitable</strong>
+          <p>Burn scars, smoke-free post-fire surfaces, and vegetation loss can be visually apparent in optical imagery.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Volcanoes</span>
+          <strong>Often suitable</strong>
+          <p>Ash deposits, lava fields, and landscape disturbance may be detectable when clouds and plume opacity permit.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Other hazards</span>
+          <strong>Condition dependent</strong>
+          <p>Floods, storms, droughts, and earthquakes may require specific timing, ancillary data, or expert interpretation.</p>
+        </article>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <p>Developped and Maintained by Y.Loo, S. Grieder,  H.Spelt, M. Embsen (ETHZ)</p>
+      <p>Developed and maintained by Y.Loo (ETHZ)</p>
       <div class="site-footer-links">
         <a href="./index.html">Tool</a>
         <a href="./disclaimer.html">Disclaimer</a>

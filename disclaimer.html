@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Disclaimer | Satellite Timelapse</title>
+  <title>Disclaimer | GDACS Disaster Satellite Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -25,9 +25,9 @@
       <p class="eyebrow">Disclaimer</p>
       <h1>Important usage notes.</h1>
       <p>
-        satelliteview is an exploratory imagery tool. Verify important findings with original datasets,
-        domain expertise, and validated workflows before using results for scientific, operational, legal,
-        or safety-critical decisions.
+        This dashboard is an exploratory research aid for identifying candidate optical satellite scenes around
+        GDACS disaster events. Outputs require independent verification with original data, metadata, domain
+        expertise, and reproducible remote-sensing workflows.
       </p>
       <a class="button button-primary" href="./index.html">Back to tool</a>
     </section>
@@ -36,11 +36,16 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">1</p>
-          <h2>Data and services</h2>
+          <h2>Data provenance and services</h2>
         </div>
-        <p class="panel-copy">Search, rendering, basemaps, and downloads depend on third-party public services.</p>
+        <p class="panel-copy">Event discovery, scene search, rendering, basemaps, and downloads depend on third-party public services.</p>
       </div>
       <div class="stats-grid learn-more-stats">
+        <article class="stat-card">
+          <span class="status-label">GDACS</span>
+          <strong>Disaster alerts</strong>
+          <p>Event locations and dates are derived from GDACS alert metadata and may be generalized or updated.</p>
+        </article>
         <article class="stat-card">
           <span class="status-label">Sentinel-2</span>
           <strong>Earth Search and TiTiler</strong>
@@ -50,11 +55,6 @@
           <span class="status-label">Landsat</span>
           <strong>Planetary Computer</strong>
           <p>Landsat discovery and AOI rendering use Microsoft Planetary Computer endpoints.</p>
-        </article>
-        <article class="stat-card">
-          <span class="status-label">Basemaps</span>
-          <strong>Esri, CARTO, OSM</strong>
-          <p>Map backgrounds are provided by external tile services and are separate from search results.</p>
         </article>
         <article class="stat-card">
           <span class="status-label">Availability</span>
@@ -68,25 +68,25 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">2</p>
-          <h2>Coverage and filtering</h2>
+          <h2>Remote-sensing limitations</h2>
         </div>
-        <p class="panel-copy">The visible sequence is a filtered subset of catalog candidates.</p>
+        <p class="panel-copy">Optical before-after analysis is constrained by acquisition geometry and atmospheric conditions.</p>
       </div>
       <div class="analytics-grid learn-more-grid">
         <article class="stat-card">
-          <span class="status-label">Completeness</span>
-          <strong>Partial results possible</strong>
-          <p>Scenes may be missing because of acquisition gaps, clouds, STAC limits, render failures, or asset availability.</p>
+          <span class="status-label">Overpasses</span>
+          <strong>Discrete sampling</strong>
+          <p>Sentinel-2 and Landsat do not observe every location continuously; a suitable post-event scene may require days or longer.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">AOI coverage</span>
-          <strong>Estimated from bbox</strong>
-          <p>Coverage summaries are computed from scene bounding boxes and should be treated as convenience indicators.</p>
+          <span class="status-label">Cloud cover</span>
+          <strong>Scene exclusion</strong>
+          <p>Clouds, haze, smoke, ash plumes, snow, and shadows can obscure the surface and prevent reliable interpretation.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Preview fallback</span>
-          <strong>Resolution can vary</strong>
-          <p>When full AOI rendering is unavailable, the app may show lower-resolution browse imagery.</p>
+          <span class="status-label">Before-after pairing</span>
+          <strong>Non-trivial selection</strong>
+          <p>The closest images in time are not necessarily the best comparison if seasonality, clouds, or viewing conditions differ.</p>
         </article>
       </div>
     </section>
@@ -95,30 +95,30 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">3</p>
-          <h2>Interpretation</h2>
+          <h2>Scientific interpretation</h2>
         </div>
-        <p class="panel-copy">Timelapses are useful for visual exploration, but they are not calibrated analysis products.</p>
+        <p class="panel-copy">Loaded frames are visual products for hypothesis generation, not validated damage or impact estimates.</p>
       </div>
       <div class="stats-grid learn-more-stats">
         <article class="stat-card">
           <span class="status-label">Rendering</span>
           <strong>Visual product</strong>
-          <p>Color formulas, rescaling, fallback previews, and browser rendering can affect how change appears.</p>
+          <p>Color formulas, band choices, rescaling, fallback previews, and browser rendering affect the apparent magnitude of change.</p>
         </article>
         <article class="stat-card">
           <span class="status-label">Alignment</span>
           <strong>May vary</strong>
-          <p>AOI crops improve consistency, but sensor differences and source geometry can still create visual offsets.</p>
+          <p>AOI crops improve consistency, but sensor differences, terrain effects, and source geometry can produce visual offsets.</p>
         </article>
         <article class="stat-card">
           <span class="status-label">Metrics</span>
           <strong>Convenience summaries</strong>
-          <p>Scene count, cadence, average cloud, and coverage values are app summaries, not certified measurements.</p>
+          <p>Scene count, cadence, average cloud, and coverage values are interface summaries, not certified measurements.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Responsibility</span>
-          <strong>User judgment required</strong>
-          <p>Users are responsible for checking whether outputs are appropriate for their specific use case.</p>
+          <span class="status-label">Latency</span>
+          <strong>Not real time</strong>
+          <p>The tool searches available catalogs after overpass and publication; it is not a real-time emergency monitoring system.</p>
         </article>
       </div>
     </section>
@@ -127,25 +127,52 @@
       <div class="panel-heading">
         <div>
           <p class="panel-kicker">4</p>
-          <h2>Attribution and warranty</h2>
+          <h2>Operational and legal use</h2>
         </div>
-        <p class="panel-copy">Credit the original data and service providers when sharing derived outputs.</p>
+        <p class="panel-copy">Outputs must not be treated as authoritative without independent validation.</p>
       </div>
       <div class="analytics-grid learn-more-grid">
         <article class="stat-card">
-          <span class="status-label">Acknowledge</span>
-          <strong>Credit sources</strong>
-          <p>Include relevant Sentinel-2, Landsat, Earth Search, Planetary Computer, TiTiler, and basemap acknowledgments.</p>
+          <span class="status-label">Decision support</span>
+          <strong>Not authoritative</strong>
+          <p>Do not rely on dashboard imagery alone for safety-critical, legal, insurance, or operational decisions.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Validation</span>
+          <strong>Use originals</strong>
+          <p>For scientific claims, inspect source scenes, acquisition metadata, cloud masks, and documented processing steps.</p>
         </article>
         <article class="stat-card">
           <span class="status-label">No warranty</span>
           <strong>Use as-is</strong>
-          <p>The tool is provided without guarantees of accuracy, completeness, uptime, or fitness for a particular purpose.</p>
+          <p>The tool is provided without guarantees of accuracy, completeness, timeliness, uptime, or fitness for purpose.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">5</p>
+          <h2>Attribution</h2>
+        </div>
+        <p class="panel-copy">Credit the original event, satellite, rendering, catalog, and basemap providers when sharing outputs.</p>
+      </div>
+      <div class="analytics-grid learn-more-grid">
+        <article class="stat-card">
+          <span class="status-label">Events</span>
+          <strong>GDACS</strong>
+          <p>Acknowledge GDACS for disaster event alert metadata and links to detailed event reports.</p>
         </article>
         <article class="stat-card">
-          <span class="status-label">Verification</span>
-          <strong>Use originals</strong>
-          <p>For important claims, consult original scenes, metadata, and reproducible remote-sensing workflows.</p>
+          <span class="status-label">Satellite data</span>
+          <strong>ESA / NASA / USGS</strong>
+          <p>Acknowledge Sentinel-2 and Landsat source missions and the relevant catalog or hosting service.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Derived outputs</span>
+          <strong>Document settings</strong>
+          <p>Report event id, dates, AOI, collection, cloud threshold, and processing choices when using exported frames.</p>
         </article>
       </div>
     </section>
@@ -153,7 +180,7 @@
 
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <p>Developped and Maintained by Y.Loo, S. Grieder,  H.Spelt, M. Embsen (ETHZ)</p>
+      <p>Developed and maintained by Y.Loo (ETHZ)</p>
       <div class="site-footer-links">
         <a href="./index.html">Tool</a>
         <a href="./learn-more.html">Guide</a>

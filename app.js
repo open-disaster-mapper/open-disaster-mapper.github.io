@@ -3,22 +3,34 @@ const EARTH_SEARCH_API = "https://earth-search.aws.element84.com/v1/search";
 const TITILER_STAC_API = "https://titiler.xyz/stac/bbox";
 const PLANETARY_COMPUTER_STAC_API = "https://planetarycomputer.microsoft.com/api/stac/v1/search";
 const PLANETARY_COMPUTER_DATA_API = "https://planetarycomputer.microsoft.com/api/data/v1/item";
+const GDACS_EVENTS_API = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
 const QUERY_CANDIDATE_LIMIT = 500;
-const PRODUCT_DESCRIPTION = "Satelliteview is an open-source satellite imagery finder using images from Sentinel-II (ESA) and LandSat (NASA). It is meant for science, evidence-based journalism and education.";
+const DEFAULT_EVENT_RADIUS_KM = 25;
+const SURROUNDING_SEARCH_DAYS = 180;
+const PRODUCT_DESCRIPTION = "Select a GDACS disaster event to automatically set the event location and date window, then compare before and after satellite imagery.";
 
-// Initial map camera settings (Zurich area).
+// Initial map camera settings before an event is selected.
 const DEFAULT_VIEW = {
-  center: [47.3769, 8.5417],
-  zoom: 12
+  center: [20, 0],
+  zoom: 2
 };
 
 // Cache references to all interactive UI elements used by the app.
 const collectionSelect = document.querySelector("#collectionSelect");
+const eventCategorySelect = document.querySelector("#eventCategorySelect");
+const eventStatusSelect = document.querySelector("#eventStatusSelect");
+const eventStartDateInput = document.querySelector("#eventStartDateInput");
+const eventEndDateInput = document.querySelector("#eventEndDateInput");
+const eventLimitInput = document.querySelector("#eventLimitInput");
+const eventSelect = document.querySelector("#eventSelect");
+const loadEventsButton = document.querySelector("#loadEventsButton");
+const eventMetaText = document.querySelector("#eventMetaText");
 const startDateInput = document.querySelector("#startDateInput");
 const endDateInput = document.querySelector("#endDateInput");
 const cloudInput = document.querySelector("#cloudInput");
 const limitInput = document.querySelector("#limitInput");
 const sequenceModeSelect = document.querySelector("#sequenceModeSelect");
+const surroundingImagesInput = document.querySelector("#surroundingImagesInput");
 const bboxOutput = document.querySelector("#bboxOutput");
 const topLeftLatInput = document.querySelector("#topLeftLatInput");
 const topLeftLonInput = document.querySelector("#topLeftLonInput");
@@ -103,8 +115,12 @@ const state = {
   bbox: null,
   aoiRectangle: null,
   tempRectangle: null,
+  eventMarker: null,
   anchorLatLng: null,
   drawing: false,
+  gdacsEvents: [],
+  selectedEvent: null,
+  eventContext: null,
   items: [],
   selectedIndex: -1,
   playing: false,
@@ -129,11 +145,32 @@ function initializeDates() {
   // Write both dates into the date input fields in YYYY-MM-DD format.
   startDateInput.value = toDateInputValue(start);
   endDateInput.value = toDateInputValue(end);
+  eventStartDateInput.value = toDateInputValue(start);
+  eventEndDateInput.value = toDateInputValue(end);
 }
 
 // Convert a Date object into YYYY-MM-DD for date inputs.
 function toDateInputValue(date) {
   return date.toISOString().slice(0, 10);
+}
+
+function addDays(date, days) {
+  const nextDate = new Date(date);
+  nextDate.setUTCDate(nextDate.getUTCDate() + days);
+  return nextDate;
+}
+
+function formatEventDate(datetime) {
+  if (!datetime) {
+    return "Date unavailable";
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    timeZoneName: "short"
+  }).format(new Date(datetime));
 }
 
 // Show a status message in the UI.
@@ -492,6 +529,253 @@ function getRequestedImageLimit() {
   return clampNumber(limitInput.value, 5, 500, 50);
 }
 
+function getMaxCloudCover() {
+  return clampNumber(cloudInput.value, 0, 100, 25);
+}
+
+function getGdacsEventDate(event) {
+  return event?.properties?.fromdate ?? event?.properties?.todate ?? "";
+}
+
+function collectCoordinatePairs(coordinates, pairs = []) {
+  if (!Array.isArray(coordinates)) {
+    return pairs;
+  }
+
+  if (
+    coordinates.length >= 2
+    && Number.isFinite(Number(coordinates[0]))
+    && Number.isFinite(Number(coordinates[1]))
+  ) {
+    pairs.push([Number(coordinates[0]), Number(coordinates[1])]);
+    return pairs;
+  }
+
+  coordinates.forEach((child) => collectCoordinatePairs(child, pairs));
+  return pairs;
+}
+
+function clampCoordinate(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function createBBoxAroundPoint(longitude, latitude, radiusKm = DEFAULT_EVENT_RADIUS_KM) {
+  const latitudeDelta = radiusKm / 110.57;
+  const longitudeDelta = radiusKm / Math.max(1, Math.cos(latitude * Math.PI / 180) * 111.32);
+  return [
+    Number(clampCoordinate(longitude - longitudeDelta, -180, 180).toFixed(5)),
+    Number(clampCoordinate(latitude - latitudeDelta, -90, 90).toFixed(5)),
+    Number(clampCoordinate(longitude + longitudeDelta, -180, 180).toFixed(5)),
+    Number(clampCoordinate(latitude + latitudeDelta, -90, 90).toFixed(5))
+  ];
+}
+
+function createBBoxFromCoordinatePairs(pairs) {
+  if (!pairs.length) {
+    return null;
+  }
+
+  if (pairs.length === 1) {
+    return createBBoxAroundPoint(pairs[0][0], pairs[0][1]);
+  }
+
+  const longitudes = pairs.map((pair) => pair[0]);
+  const latitudes = pairs.map((pair) => pair[1]);
+  const west = Math.min(...longitudes);
+  const east = Math.max(...longitudes);
+  const south = Math.min(...latitudes);
+  const north = Math.max(...latitudes);
+  const lonPadding = Math.max((east - west) * 0.12, 0.03);
+  const latPadding = Math.max((north - south) * 0.12, 0.03);
+
+  return [
+    Number(clampCoordinate(west - lonPadding, -180, 180).toFixed(5)),
+    Number(clampCoordinate(south - latPadding, -90, 90).toFixed(5)),
+    Number(clampCoordinate(east + lonPadding, -180, 180).toFixed(5)),
+    Number(clampCoordinate(north + latPadding, -90, 90).toFixed(5))
+  ];
+}
+
+function getEventCenterFromBBox(bbox) {
+  if (!bbox) {
+    return null;
+  }
+
+  return {
+    latitude: (bbox[1] + bbox[3]) / 2,
+    longitude: (bbox[0] + bbox[2]) / 2
+  };
+}
+
+function setEventMarker(center, eventTitle) {
+  if (state.eventMarker) {
+    aoiLayer.removeLayer(state.eventMarker);
+    state.eventMarker = null;
+  }
+
+  if (!center) {
+    return;
+  }
+
+  state.eventMarker = L.marker([center.latitude, center.longitude], {
+    title: eventTitle
+  }).addTo(aoiLayer);
+  const popupContent = document.createElement("div");
+  popupContent.textContent = eventTitle;
+  state.eventMarker.bindPopup(popupContent);
+}
+
+function clearActiveEventContext() {
+  state.selectedEvent = null;
+  state.eventContext = null;
+  setEventMarker(null, "");
+  if (eventMetaText) {
+    eventMetaText.textContent = "Custom map area selected. Before/after matching will use the full date range.";
+  }
+}
+
+function getEventCategoryLabel(event) {
+  const properties = event?.properties ?? {};
+  const parts = [
+    properties.eventtype,
+    properties.alertlevel ? `${properties.alertlevel} alert` : "",
+    properties.country
+  ].filter(Boolean);
+  return parts.join(" · ") || "GDACS event";
+}
+
+function describeEvent(event, context) {
+  if (!event || !context) {
+    return "No GDACS event selected.";
+  }
+
+  const properties = event.properties ?? {};
+  const severity = properties.severitydata?.severitytext ?? "";
+  const pointText = context.center
+    ? `Lat ${context.center.latitude.toFixed(4)}, Lon ${context.center.longitude.toFixed(4)}`
+    : "Location unavailable";
+  return `${properties.name ?? "GDACS event"} · ${getEventCategoryLabel(event)} · Event date ${formatEventDate(context.eventDate)} · ${pointText}${severity ? ` · ${severity}` : ""}`;
+}
+
+function createEventContext(event) {
+  const geometry = event?.geometry ?? null;
+  const pairs = collectCoordinatePairs(geometry?.coordinates ?? []);
+  const bbox = createBBoxFromCoordinatePairs(pairs);
+
+  if (!bbox) {
+    throw new Error("The selected GDACS event does not include usable coordinates.");
+  }
+
+  const eventDate = getGdacsEventDate(event);
+  if (!eventDate) {
+    throw new Error("The selected GDACS event does not include an event date.");
+  }
+
+  return {
+    event,
+    eventDate,
+    bbox,
+    center: getEventCenterFromBBox(bbox),
+    geometryType: geometry?.type ?? "Point"
+  };
+}
+
+function applyEventToSearch(event) {
+  const context = createEventContext(event);
+  const eventDate = new Date(context.eventDate);
+
+  state.selectedEvent = event;
+  state.eventContext = context;
+  startDateInput.value = toDateInputValue(addDays(eventDate, -SURROUNDING_SEARCH_DAYS));
+  endDateInput.value = toDateInputValue(addDays(eventDate, SURROUNDING_SEARCH_DAYS));
+  setBBox(context.bbox);
+  setEventMarker(context.center, event.properties?.name ?? "GDACS event");
+  eventMetaText.textContent = describeEvent(event, context);
+  setStatus(`Selected ${event.properties?.name ?? "GDACS event"}. Search window is ${startDateInput.value} to ${endDateInput.value}.`);
+}
+
+function renderEventOptions(events) {
+  eventSelect.innerHTML = "";
+
+  if (!events.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No matching GDACS events";
+    eventSelect.append(option);
+    return;
+  }
+
+  events.forEach((event, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = `${formatEventDate(getGdacsEventDate(event))} · ${event.properties?.name ?? event.properties?.description ?? "GDACS event"}`;
+    eventSelect.append(option);
+  });
+}
+
+async function loadGdacsEvents() {
+  const startDate = eventStartDateInput.value;
+  const endDate = eventEndDateInput.value;
+
+  if (!startDate || !endDate) {
+    setStatus("Choose both event start and event end dates.");
+    return;
+  }
+
+  if (startDate > endDate) {
+    setStatus("The event start date must be before the event end date.");
+    return;
+  }
+
+  const params = new URLSearchParams({
+    fromdate: startDate,
+    todate: endDate,
+    alertlevel: eventStatusSelect.value === "all" ? "green;orange;red" : eventStatusSelect.value
+  });
+
+  if (eventCategorySelect.value) {
+    params.set("eventlist", eventCategorySelect.value);
+  }
+
+  loadEventsButton.disabled = true;
+  eventSelect.disabled = true;
+  setStatus("Loading GDACS disaster events...");
+
+  try {
+    const response = await fetch(`${GDACS_EVENTS_API}?${params.toString()}`);
+    if (!response.ok) {
+      throw new Error(`GDACS request failed with HTTP ${response.status}.`);
+    }
+
+    const responseText = await response.text();
+    const data = responseText.trim()
+      ? JSON.parse(responseText)
+      : { features: [] };
+    const events = Array.isArray(data.features) ? data.features : [];
+    state.gdacsEvents = events
+      .filter((event) => event.geometry?.coordinates)
+      .sort((a, b) => new Date(getGdacsEventDate(b) || 0) - new Date(getGdacsEventDate(a) || 0))
+      .slice(0, clampNumber(eventLimitInput.value, 5, 200, 50));
+    renderEventOptions(state.gdacsEvents);
+
+    if (state.gdacsEvents.length) {
+      eventSelect.value = "0";
+      applyEventToSearch(state.gdacsEvents[0]);
+      setStatus(`Loaded ${state.gdacsEvents.length} GDACS events. Choose one, then find before/after imagery.`);
+    } else {
+      state.selectedEvent = null;
+      state.eventContext = null;
+      eventMetaText.textContent = "No matching GDACS events returned usable geometry.";
+      setStatus("No matching GDACS events returned usable coordinates in the selected event date range.");
+    }
+  } catch (error) {
+    setStatus(`GDACS error: ${error.message}`);
+  } finally {
+    loadEventsButton.disabled = false;
+    eventSelect.disabled = false;
+  }
+}
+
 // Build and validate the STAC search request payload from the UI.
 function buildSearchPayload() {
   const startDate = startDateInput.value;
@@ -512,11 +796,10 @@ function buildSearchPayload() {
     throw new Error("The start date must be before the end date.");
   }
 
-  // Read optional numeric filters with guardrails.
-  const maxCloud = clampNumber(cloudInput.value, 0, 100, 25);
   const limit = QUERY_CANDIDATE_LIMIT;
+  const maxCloud = getMaxCloudCover();
 
-  // Build STAC POST payload with ascending date sort and cloud filter.
+  // Build STAC POST payload with ascending date sort and cloud filtering.
   return {
     collections: [collectionSelect.value],
     bbox: state.bbox,
@@ -1002,6 +1285,62 @@ function refineSceneSequence(scenes) {
   return tileFilteredScenes.sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
 }
 
+function sceneQualityScore(scene) {
+  const cloudPenalty = Number.isFinite(scene.cloudCover) ? scene.cloudCover / 100 : 0.5;
+  return scene.coverageScore - cloudPenalty;
+}
+
+function pickBestScene(candidates, compareDistance) {
+  return [...candidates].sort((a, b) => {
+    const distanceDelta = compareDistance(a) - compareDistance(b);
+    if (distanceDelta !== 0) {
+      return distanceDelta;
+    }
+    return sceneQualityScore(b) - sceneQualityScore(a);
+  })[0] ?? null;
+}
+
+function sceneKey(scene) {
+  return `${scene.collection}:${scene.id}`;
+}
+
+function selectBeforeAfterScenes(scenes) {
+  if (!state.eventContext?.eventDate) {
+    return limitLoadedImages(scenes);
+  }
+
+  const eventTime = new Date(state.eventContext.eventDate).getTime();
+  const surroundingCount = clampNumber(surroundingImagesInput.value, 1, 20, 5);
+  const datedScenes = scenes.filter((scene) => scene.datetime && Number.isFinite(new Date(scene.datetime).getTime()));
+  const beforeScenes = datedScenes.filter((scene) => new Date(scene.datetime).getTime() < eventTime);
+  const afterScenes = datedScenes.filter((scene) => new Date(scene.datetime).getTime() >= eventTime);
+  const selectedBefore = [...beforeScenes]
+    .sort((a, b) => {
+      const distanceDelta = (eventTime - new Date(a.datetime).getTime()) - (eventTime - new Date(b.datetime).getTime());
+      return distanceDelta || sceneQualityScore(b) - sceneQualityScore(a);
+    })
+    .slice(0, surroundingCount);
+  const selectedAfter = [...afterScenes]
+    .sort((a, b) => {
+      const distanceDelta = (new Date(a.datetime).getTime() - eventTime) - (new Date(b.datetime).getTime() - eventTime);
+      return distanceDelta || sceneQualityScore(b) - sceneQualityScore(a);
+    })
+    .slice(0, surroundingCount);
+  const selectedScenes = [...selectedBefore, ...selectedAfter];
+
+  if (!selectedScenes.length) {
+    selectedScenes.push(...[...datedScenes]
+      .sort((a, b) => Math.abs(new Date(a.datetime).getTime() - eventTime) - Math.abs(new Date(b.datetime).getTime() - eventTime))
+      .slice(0, surroundingCount * 2));
+  }
+
+  selectedScenes.forEach((scene) => {
+    scene.phase = new Date(scene.datetime).getTime() < eventTime ? "Before" : "After";
+  });
+
+  return selectedScenes.sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+}
+
 // Format scene timestamps with date and time for cards/player labels.
 function formatSceneDate(datetime) {
   if (!datetime) {
@@ -1150,37 +1489,51 @@ function renderAnalytics() {
     </article>
   `;
 
-  timelineScale.innerHTML = `
-    <span>${formatDateOnly(firstScene.datetime)}</span>
-    <span>${formatDateOnly(lastScene.datetime)}</span>
-  `;
-
-  // Single-point timeline fallback.
-  if (datedScenes.length === 1) {
-    const onlyIndex = scenes.findIndex((scene) => scene.id === datedScenes[0].id);
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.className = "timeline-dot active";
-    dot.style.left = "50%";
-    dot.dataset.label = formatDateOnly(datedScenes[0].datetime);
-    dot.title = datedScenes[0].id;
-    dot.addEventListener("click", () => selectScene(onlyIndex, true));
-    timelineTrack.append(dot);
-    return;
+  const datedTimelineItems = datedScenes;
+  const eventTime = state.eventContext?.eventDate ? new Date(state.eventContext.eventDate).getTime() : null;
+  const timelineTimes = datedTimelineItems.map((scene) => new Date(scene.datetime).getTime());
+  if (eventTime && Number.isFinite(eventTime)) {
+    timelineTimes.push(eventTime);
   }
 
-  // Place each scene dot proportionally across total date span.
-  const spanMs = Math.max(1, new Date(lastScene.datetime) - new Date(firstScene.datetime));
-  datedScenes.forEach((scene) => {
-    const sceneIndex = scenes.findIndex((item) => item.id === scene.id);
-    const offset = ((new Date(scene.datetime) - new Date(firstScene.datetime)) / spanMs) * 100;
+  const timelineStartMs = Math.min(...timelineTimes);
+  const timelineEndMs = Math.max(...timelineTimes);
+  const timelineSpanMs = Math.max(1, timelineEndMs - timelineStartMs);
+
+  timelineScale.innerHTML = `
+    <span>${formatDateOnly(new Date(timelineStartMs).toISOString())}</span>
+    <span>${formatDateOnly(new Date(timelineEndMs).toISOString())}</span>
+  `;
+
+  function timelineOffset(datetime) {
+    return ((new Date(datetime).getTime() - timelineStartMs) / timelineSpanMs) * 100;
+  }
+
+  if (eventTime && Number.isFinite(eventTime)) {
+    const eventDot = document.createElement("span");
+    eventDot.className = "timeline-dot event-marker";
+    eventDot.style.left = `calc(1rem + (${((eventTime - timelineStartMs) / timelineSpanMs) * 100} * (100% - 2rem) / 100))`;
+    eventDot.title = `Event date: ${formatEventDate(state.eventContext.eventDate)}`;
+    timelineTrack.append(eventDot);
+  }
+
+  datedTimelineItems.forEach((scene) => {
+    const sceneIndex = scenes.findIndex((item) => sceneKey(item) === sceneKey(scene));
     const dot = document.createElement("button");
     dot.type = "button";
-    dot.className = `timeline-dot${sceneIndex === state.selectedIndex ? " active" : ""}`;
-    dot.style.left = `calc(1rem + (${offset} * (100% - 2rem) / 100))`;
+    dot.className = [
+      "timeline-dot",
+      "included",
+      sceneIndex === state.selectedIndex ? "active" : ""
+    ].filter(Boolean).join(" ");
+    dot.style.left = `calc(1rem + (${timelineOffset(scene.datetime)} * (100% - 2rem) / 100))`;
     dot.dataset.label = formatDateOnly(scene.datetime);
     dot.title = scene.id;
-    dot.addEventListener("click", () => selectScene(sceneIndex, true));
+
+    if (sceneIndex >= 0) {
+      dot.addEventListener("click", () => selectScene(sceneIndex, true));
+    }
+
     timelineTrack.append(dot);
   });
 }
@@ -1228,6 +1581,7 @@ function renderResults() {
       ${imageMarkup}
       <div class="result-content">
         <div class="result-topline">
+          ${scene.phase ? `<span class="pill">${scene.phase}</span>` : ""}
           <span class="pill">${scene.provider}</span>
           <span class="pill pill-muted">${scene.collection}</span>
         </div>
@@ -1300,7 +1654,7 @@ function renderPlayer() {
     playerImage.removeAttribute("src");
     playerImage.hidden = true;
     playerPlaceholder.hidden = false;
-    playerPlaceholder.textContent = "<- Draw area to search for satellite images";
+    playerPlaceholder.textContent = "<- Select a GDACS event or draw an area to search for satellite images";
     playerTitle.textContent = "No frame selected";
     playerSubtitle.textContent = "Awaiting overpass search";
     downloadLink.hidden = true;
@@ -1339,7 +1693,8 @@ function renderPlayer() {
   }
 
   // Update heading and subtitle with current scene metadata.
-  playerTitle.textContent = `${state.selectedIndex + 1} / ${state.items.length} · ${formatSceneDate(selectedScene.datetime)}`;
+  const phaseLabel = selectedScene.phase ? `${selectedScene.phase} · ` : "";
+  playerTitle.textContent = `${phaseLabel}${state.selectedIndex + 1} / ${state.items.length} · ${formatSceneDate(selectedScene.datetime)}`;
   playerSubtitle.textContent = selectedScene.cloudCover === null
     ? `${selectedScene.id} · ${(selectedScene.coverageScore * 100).toFixed(0)}% AOI coverage`
     : `${selectedScene.id} · ${selectedScene.cloudCover.toFixed(1)}% cloud cover · ${(selectedScene.coverageScore * 100).toFixed(0)}% AOI coverage`;
@@ -1433,8 +1788,8 @@ async function searchScenes() {
 
     const rawScenes = searchResponses.flat();
     const filteredScenes = refineSceneSequence(rawScenes);
-    // Apply sequence mode filtering, then cap only the images loaded into the UI.
-    state.items = limitLoadedImages(filteredScenes);
+    // For GDACS events, keep the requested number of closest before and after frames around the event date.
+    state.items = selectBeforeAfterScenes(filteredScenes);
     state.selectedIndex = state.items.length ? 0 : -1;
 
     renderResults();
@@ -1449,10 +1804,13 @@ async function searchScenes() {
       const candidateLimitHint = searchResponses.some((scenes) => scenes.length >= QUERY_CANDIDATE_LIMIT)
         ? ` The search reached the internal candidate query cap of ${QUERY_CANDIDATE_LIMIT} per collection.`
         : "";
-      const imageLimitHint = filteredScenes.length > imageLimit
+      const imageLimitHint = !state.eventContext && filteredScenes.length > imageLimit
         ? ` Showing the first ${imageLimit} loaded images from ${filteredScenes.length} filtered matches.`
         : "";
-      setStatus(`Loaded ${state.items.length} images after filtering ${rawScenes.length} fetched overpasses in ${modeLabel.toLowerCase()} mode ${sourceLabel}.${imageLimitHint}${candidateLimitHint}`);
+      const eventHint = state.eventContext
+        ? ` Closest available imagery around ${formatEventDate(state.eventContext.eventDate)} for ${state.eventContext.event.properties?.name ?? "the selected GDACS event"}.`
+        : "";
+      setStatus(`Loaded ${state.items.length} images after filtering ${rawScenes.length} fetched overpasses in ${modeLabel.toLowerCase()} mode ${sourceLabel}.${eventHint}${imageLimitHint}${candidateLimitHint}`);
     } else {
       setStatus("The search completed, but no scenes matched the current date and cloud filters.");
     }
@@ -1727,6 +2085,7 @@ drawAreaButton.addEventListener("click", toggleDrawing);
 applyCoordinatesButton.addEventListener("click", () => {
   try {
     const bbox = readManualBBox();
+    clearActiveEventContext();
     stopDrawing();
     setBBox(bbox);
     setStatus("Area set from manual coordinates. You can now search for overpasses.");
@@ -1738,6 +2097,7 @@ applyCoordinatesButton.addEventListener("click", () => {
 clearAreaButton.addEventListener("click", () => {
   // Reset AOI, results, and playback to a clean state.
   stopDrawing();
+  clearActiveEventContext();
   setBBox(null);
   state.items = [];
   state.selectedIndex = -1;
@@ -1771,6 +2131,20 @@ playButton.addEventListener("click", () => {
 
 exportButton.addEventListener("click", exportAnimation);
 downloadFramesButton.addEventListener("click", downloadAllFrames);
+loadEventsButton.addEventListener("click", loadGdacsEvents);
+
+eventSelect.addEventListener("change", () => {
+  const event = state.gdacsEvents[Number(eventSelect.value)];
+  if (!event) {
+    return;
+  }
+
+  try {
+    applyEventToSearch(event);
+  } catch (error) {
+    setStatus(error.message);
+  }
+});
 
 playerImage.addEventListener("error", () => {
   const fallbackUrl = playerImage.dataset.fallbackUrl || "";
@@ -1824,6 +2198,7 @@ map.on("click", (event) => {
   // Second click completes rectangle and commits it as the AOI bbox.
   const bounds = L.latLngBounds(state.anchorLatLng, event.latlng);
   const bbox = normalizeBounds(bounds);
+  clearActiveEventContext();
   stopDrawing();
   setBBox(bbox);
   setStatus("Area selected. You can now search for overpasses.");
@@ -1851,8 +2226,8 @@ document.addEventListener("keydown", (event) => {
 // Initial app bootstrapping: defaults, first render, and button states.
 initializeDates();
 setBBox(null, false);
-startDrawing();
 setStatus(PRODUCT_DESCRIPTION);
 // Render initial empty states and ensure export buttons reflect startup state.
 renderResults();
 setExportButtonState();
+void loadGdacsEvents();
