@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disclaimer | Satellite Timelapse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <img class="app-logo" src="./logo.png" alt="satelliteview">
+      </div>
+      <nav class="app-links" aria-label="Supporting pages">
+        <a href="./index.html">Tool</a>
+        <a href="./learn-more.html">Guide</a>
+      </nav>
+    </header>
+
+    <section class="page-intro page-intro-warning">
+      <p class="eyebrow">Disclaimer</p>
+      <h1>Important usage notes.</h1>
+      <p>
+        satelliteview is an exploratory imagery tool. Verify important findings with original datasets,
+        domain expertise, and validated workflows before using results for scientific, operational, legal,
+        or safety-critical decisions.
+      </p>
+      <a class="button button-primary" href="./index.html">Back to tool</a>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">1</p>
+          <h2>Data and services</h2>
+        </div>
+        <p class="panel-copy">Search, rendering, basemaps, and downloads depend on third-party public services.</p>
+      </div>
+      <div class="stats-grid learn-more-stats">
+        <article class="stat-card">
+          <span class="status-label">Sentinel-2</span>
+          <strong>Earth Search and TiTiler</strong>
+          <p>Sentinel-2 discovery uses Earth Search STAC, with AOI preview rendering through TiTiler.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Landsat</span>
+          <strong>Planetary Computer</strong>
+          <p>Landsat discovery and AOI rendering use Microsoft Planetary Computer endpoints.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Basemaps</span>
+          <strong>Esri, CARTO, OSM</strong>
+          <p>Map backgrounds are provided by external tile services and are separate from search results.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Availability</span>
+          <strong>Not guaranteed</strong>
+          <p>External APIs, CORS behavior, service limits, and catalog schemas can change without notice.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">2</p>
+          <h2>Coverage and filtering</h2>
+        </div>
+        <p class="panel-copy">The visible sequence is a filtered subset of catalog candidates.</p>
+      </div>
+      <div class="analytics-grid learn-more-grid">
+        <article class="stat-card">
+          <span class="status-label">Completeness</span>
+          <strong>Partial results possible</strong>
+          <p>Scenes may be missing because of acquisition gaps, clouds, STAC limits, render failures, or asset availability.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">AOI coverage</span>
+          <strong>Estimated from bbox</strong>
+          <p>Coverage summaries are computed from scene bounding boxes and should be treated as convenience indicators.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Preview fallback</span>
+          <strong>Resolution can vary</strong>
+          <p>When full AOI rendering is unavailable, the app may show lower-resolution browse imagery.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">3</p>
+          <h2>Interpretation</h2>
+        </div>
+        <p class="panel-copy">Timelapses are useful for visual exploration, but they are not calibrated analysis products.</p>
+      </div>
+      <div class="stats-grid learn-more-stats">
+        <article class="stat-card">
+          <span class="status-label">Rendering</span>
+          <strong>Visual product</strong>
+          <p>Color formulas, rescaling, fallback previews, and browser rendering can affect how change appears.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Alignment</span>
+          <strong>May vary</strong>
+          <p>AOI crops improve consistency, but sensor differences and source geometry can still create visual offsets.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Metrics</span>
+          <strong>Convenience summaries</strong>
+          <p>Scene count, cadence, average cloud, and coverage values are app summaries, not certified measurements.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Responsibility</span>
+          <strong>User judgment required</strong>
+          <p>Users are responsible for checking whether outputs are appropriate for their specific use case.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">4</p>
+          <h2>Attribution and warranty</h2>
+        </div>
+        <p class="panel-copy">Credit the original data and service providers when sharing derived outputs.</p>
+      </div>
+      <div class="analytics-grid learn-more-grid">
+        <article class="stat-card">
+          <span class="status-label">Acknowledge</span>
+          <strong>Credit sources</strong>
+          <p>Include relevant Sentinel-2, Landsat, Earth Search, Planetary Computer, TiTiler, and basemap acknowledgments.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">No warranty</span>
+          <strong>Use as-is</strong>
+          <p>The tool is provided without guarantees of accuracy, completeness, uptime, or fitness for a particular purpose.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Verification</span>
+          <strong>Use originals</strong>
+          <p>For important claims, consult original scenes, metadata, and reproducible remote-sensing workflows.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p>Developped and Maintained by Y.Loo, S. Grieder,  H.Spelt, M. Embsen (ETHZ)</p>
+      <div class="site-footer-links">
+        <a href="./index.html">Tool</a>
+        <a href="./learn-more.html">Guide</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

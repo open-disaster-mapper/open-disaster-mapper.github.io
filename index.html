@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Satellite Timelapse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <img class="app-logo" src="./logo.png" alt="satelliteview">
+      </div>
+      <nav class="app-links" aria-label="Supporting pages">
+        <a href="./learn-more.html">Guide</a>
+        <a href="./disclaimer.html">Disclaimer</a>
+      </nav>
+    </header>
+    <div class="instruction-bar">
+      <p id="statusText">Satelliteview is an open-source satellite imagery finder with images from Sentinel-II (ESA) and LANDSAT (NASA). It is inteded for sciences, evidence-based journalism and education.</p>
+    </div>
+
+    <section class="split-workspace">
+      <section class="pane map-pane" aria-label="Map selection">
+        <div class="pane-bar">
+          <div>
+            <h2>Map selection</h2>
+            <p id="bboxOutput">No area selected yet.</p>
+          </div>
+          <div class="map-toolbar" role="group" aria-label="Map style">
+            <button id="streetsLayerButton" type="button" class="map-toggle">Streets</button>
+            <button id="satelliteLayerButton" type="button" class="map-toggle active">Satellite</button>
+          </div>
+        </div>
+
+        <div class="control-grid">
+          <label class="field">
+            <span>Collection</span>
+            <select id="collectionSelect">
+              <option value="sentinel-2-l2a" selected>Sentinel-2 L2A</option>
+              <option value="landsat-c2-l2">Landsat</option>
+              <option value="merged">Merged</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Start</span>
+            <input id="startDateInput" type="date">
+          </label>
+          <label class="field">
+            <span>End</span>
+            <input id="endDateInput" type="date">
+          </label>
+          <label class="field">
+            <span>Cloud %</span>
+            <input id="cloudInput" type="number" min="0" max="100" value="25">
+          </label>
+          <label class="field">
+            <span>Limit</span>
+            <input id="limitInput" type="number" min="5" max="500" value="50">
+          </label>
+          <label class="field">
+            <span>Sequence</span>
+            <select id="sequenceModeSelect">
+              <option value="balanced" selected>Balanced</option>
+              <option value="strict">Strict</option>
+              <option value="dense">Dense</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="coordinate-panel">
+          <summary>Exact coordinates</summary>
+          <div class="coordinate-grid">
+            <label class="field">
+              <span>Top-left lat</span>
+              <input id="topLeftLatInput" type="number" min="-90" max="90" step="0.00001" inputmode="decimal">
+            </label>
+            <label class="field">
+              <span>Top-left lon</span>
+              <input id="topLeftLonInput" type="number" min="-180" max="180" step="0.00001" inputmode="decimal">
+            </label>
+            <label class="field">
+              <span>Bottom-right lat</span>
+              <input id="bottomRightLatInput" type="number" min="-90" max="90" step="0.00001" inputmode="decimal">
+            </label>
+            <label class="field">
+              <span>Bottom-right lon</span>
+              <input id="bottomRightLonInput" type="number" min="-180" max="180" step="0.00001" inputmode="decimal">
+            </label>
+            <button id="applyCoordinatesButton" type="button" class="button">Apply</button>
+          </div>
+        </details>
+
+        <div class="action-row">
+          <button id="drawAreaButton" type="button" class="button button-primary">Draw area</button>
+          <button id="clearAreaButton" type="button" class="button">Clear</button>
+          <button id="searchButton" type="button" class="button button-strong">Search</button>
+          <span class="search-instruction">Click on the map to select area, then click Search.</span>
+        </div>
+
+        <div id="map" class="map-frame" aria-label="Satellite search map"></div>
+      </section>
+
+      <section class="pane output-pane" aria-label="Animation and frames">
+        <div class="pane-bar">
+          <div>
+            <h2>Preview</h2>
+            <p><span id="resultCountText">0 images loaded</span></p>
+          </div>
+          <div class="view-toggle" role="group" aria-label="Preview mode">
+            <button id="animationViewButton" type="button" class="view-toggle-button active" data-view="animation">Animation</button>
+            <button id="framesViewButton" type="button" class="view-toggle-button" data-view="frames">Images</button>
+          </div>
+        </div>
+
+        <section id="animationView" class="preview-view">
+          <div class="timeline-panel">
+            <div class="timeline-scale" id="timelineScale"></div>
+            <div class="timeline-track" id="timelineTrack" aria-live="polite"></div>
+            <label class="timeline-scrubber">
+              <span>Frame</span>
+              <input id="timelineInput" type="range" min="0" max="0" value="0" disabled>
+            </label>
+          </div>
+
+          <div class="player-stage">
+            <img id="playerImage" alt="Selected satellite frame preview">
+            <div id="playerPlaceholder" class="player-placeholder">
+              &lt;- Draw area to search for satellite images
+            </div>
+            <div id="imageLoadingStatus" class="image-loading-status" hidden>Images loading...</div>
+          </div>
+
+          <div class="player-meta">
+            <div>
+              <span class="status-label">Frame</span>
+              <strong id="playerTitle">No frame selected</strong>
+            </div>
+            <div>
+              <span class="status-label">Details</span>
+              <strong id="playerSubtitle">Awaiting overpass search</strong>
+            </div>
+          </div>
+
+          <div class="player-controls">
+            <button id="playButton" type="button" class="button button-primary" disabled>Play</button>
+            <label class="inline-field">
+              <span>Speed</span>
+              <input id="speedInput" type="range" min="1" max="6" value="2">
+            </label>
+            <button id="exportButton" type="button" class="button" disabled>Download WebM</button>
+            <button id="downloadFramesButton" type="button" class="button" disabled>Download ZIP</button>
+            <a id="downloadLink" class="download-link" href="#" target="_blank" rel="noreferrer noopener" hidden>Open frame</a>
+          </div>
+        </section>
+
+        <section id="framesView" class="preview-view frames-view" hidden>
+          <div id="resultsList" class="results-list" aria-live="polite"></div>
+        </section>
+
+        <section class="stats-grid" id="statsGrid" aria-label="Result summary">
+          <article class="stat-card">
+            <span class="status-label">Scenes</span>
+            <strong>0</strong>
+            <p>No search yet</p>
+          </article>
+          <article class="stat-card">
+            <span class="status-label">Range</span>
+            <strong>--</strong>
+            <p>Waiting for results</p>
+          </article>
+          <article class="stat-card">
+            <span class="status-label">Cadence</span>
+            <strong>--</strong>
+            <p>Average revisit</p>
+          </article>
+          <article class="stat-card">
+            <span class="status-label">Cloud</span>
+            <strong>--</strong>
+            <p>Average cloud cover</p>
+          </article>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="./app.js"></script>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p>Developped and Maintained by Y.Loo, S. Grieder,  H.Spelt, M. Embsen (ETHZ)</p>
+      <div class="site-footer-links">
+        <a href="./learn-more.html">Guide</a>
+        <a href="./disclaimer.html">Disclaimer</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

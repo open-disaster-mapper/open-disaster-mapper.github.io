@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guide | Satellite Timelapse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <img class="app-logo" src="./logo.png" alt="satelliteview">
+      </div>
+      <nav class="app-links" aria-label="Supporting pages">
+        <a href="./index.html">Tool</a>
+        <a href="./disclaimer.html">Disclaimer</a>
+      </nav>
+    </header>
+
+    <section class="page-intro">
+      <p class="eyebrow">Guide</p>
+      <h1>How to use satelliteview.</h1>
+      <p>
+        Search public Sentinel-2 and Landsat imagery for a selected area, inspect the matching overpasses,
+        and export the loaded sequence as a WebM timelapse or ZIP of frame images.
+      </p>
+      <a class="button button-primary" href="./index.html">Back to tool</a>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">1</p>
+          <h2>Select an area</h2>
+        </div>
+        <p class="panel-copy">Every search needs a bounding box before the STAC query can run.</p>
+      </div>
+      <div class="analytics-grid learn-more-grid">
+        <article class="stat-card">
+          <span class="status-label">Draw area</span>
+          <strong>Two map clicks</strong>
+          <p>Click Draw area, choose one corner on the map, then click the opposite corner.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Coordinates</span>
+          <strong>Manual bbox</strong>
+          <p>Open Exact coordinates and enter top-left and bottom-right latitude/longitude values.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Map view</span>
+          <strong>Streets / Satellite</strong>
+          <p>Switch basemaps to help locate the area; the basemap does not change the search results.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">2</p>
+          <h2>Configure the search</h2>
+        </div>
+        <p class="panel-copy">The app queries public STAC APIs, filters candidates, then loads the requested frames.</p>
+      </div>
+      <div class="stats-grid learn-more-stats">
+        <article class="stat-card">
+          <span class="status-label">Collection</span>
+          <strong>Sentinel-2 / Landsat / Merged</strong>
+          <p>Merged searches both collections and keeps separate same-day results per collection.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Date range</span>
+          <strong>Start to end</strong>
+          <p>The default range is the past year. Searches are sorted chronologically.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Cloud %</span>
+          <strong>Maximum cloud cover</strong>
+          <p>Lower values favor cleaner imagery but can remove many otherwise usable overpasses.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Limit</span>
+          <strong>Loaded frames</strong>
+          <p>The app can query up to 500 candidates per collection, then loads the first filtered results up to this limit.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">3</p>
+          <h2>Choose sequence behavior</h2>
+        </div>
+        <p class="panel-copy">Sequence mode controls spatial consistency and duplicate handling after the search.</p>
+      </div>
+      <div class="analytics-grid learn-more-grid">
+        <article class="stat-card">
+          <span class="status-label">Balanced</span>
+          <strong>Default</strong>
+          <p>Keeps mostly well-covered scenes and removes daily duplicates.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Strict</span>
+          <strong>Most consistent</strong>
+          <p>Prefers full AOI coverage and, when possible, a dominant Sentinel tile.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Dense</span>
+          <strong>Most frames</strong>
+          <p>Keeps all intersecting renderable scenes instead of deduplicating by day.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">4</p>
+          <h2>Inspect results</h2>
+        </div>
+        <p class="panel-copy">Search results update the map overlays, timeline, preview, image browser, and summary cards.</p>
+      </div>
+      <div class="stats-grid learn-more-stats">
+        <article class="stat-card">
+          <span class="status-label">Animation</span>
+          <strong>Timelapse player</strong>
+          <p>Play or scrub through loaded frames. The speed control sets playback and export frame rate.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Images</span>
+          <strong>Frame browser</strong>
+          <p>Review individual cards with scene id, acquisition time, cloud cover, and AOI coverage.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Focus scene</span>
+          <strong>Map highlight</strong>
+          <p>Click a scene to highlight its footprint and fit the map to that result.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Stats</span>
+          <strong>Range and cadence</strong>
+          <p>Summary cards show scene count, date span, average revisit, and average cloud cover.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel learn-more-section">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">5</p>
+          <h2>Export</h2>
+        </div>
+        <p class="panel-copy">Export controls unlock after renderable frame images have loaded.</p>
+      </div>
+      <div class="analytics-grid learn-more-grid">
+        <article class="stat-card">
+          <span class="status-label">Download WebM</span>
+          <strong>Video timelapse</strong>
+          <p>Records the loaded frames in order and adds a date and scene-id overlay to each exported frame.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Download ZIP</span>
+          <strong>Individual frames</strong>
+          <p>Packages available preview frames into a ZIP folder with numbered filenames.</p>
+        </article>
+        <article class="stat-card">
+          <span class="status-label">Open frame</span>
+          <strong>Current image URL</strong>
+          <p>Opens the selected frame URL when a renderable preview is available.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p>Developped and Maintained by Y.Loo, S. Grieder,  H.Spelt, M. Embsen (ETHZ)</p>
+      <div class="site-footer-links">
+        <a href="./index.html">Tool</a>
+        <a href="./disclaimer.html">Disclaimer</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
